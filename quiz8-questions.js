@@ -105,10 +105,10 @@ const quiz8Questions = [
         type: 'mcq',
         question: '12. What is the correct syntax for a function header that receives a 1D integer array using a pointer parameter?',
         options: ['void func(int arr[]);', 'void func(int *arr);', 'void func(int &arr);', 'void func(int *arr[]);'],
-        answer: 1,
+        answer: [0, 1],
         source: 'Questions lec.9 · Q10 · p. 3',
-        adaptation: 'Clarified prompt to specify pointer parameter syntax.',
-        explanation: '<strong>التحليل:</strong> عند تمرير مصفوفة لدالة تتحول إلى مؤشر لأول عنصر، لذا الصيغة بالمؤشر هي <bdi dir="ltr">void func(int *arr);</bdi> (ويمكن أيضاً كتابة <code>int arr[]</code> كمكافئ).'
+        adaptation: 'Both equivalent array-parameter forms are accepted as correct.',
+        explanation: '<strong>التحليل:</strong> الصيغتان <bdi dir="ltr">void func(int arr[]);</bdi> و<bdi dir="ltr">void func(int *arr);</bdi> متكافئتان تماماً في قائمة معاملات الدالة، لأن اسم المصفوفة يتحول (Decay) إلى مؤشر لأول عنصر عند تمريرها. أما <bdi dir="ltr">void func(int &arr);</bdi> فهو مرجع لمتغير واحد وليس مصفوفة، و<bdi dir="ltr">void func(int *arr[]);</bdi> مصفوفة من مؤشرات وليست معاملاً واحداً، لذلك هما غير صحيحين.'
     },
     {
         type: 'mcq',

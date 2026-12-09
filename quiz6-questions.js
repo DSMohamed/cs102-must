@@ -15,9 +15,9 @@ const quiz6Questions = [
         type: 'tf',
         question: '2. A function prototype tells the compiler the name of the function and the types of its arguments.',
         options: ['True', 'False'],
-        answer: 1,
+        answer: 0,
         source: 'Quiz 2 · Fall 2024–2025 · V1 · Q1.10 · p. 1',
-        explanation: '<strong>التحليل: خطأ!</strong> هذا الوصف ينقصه نوع الإرجاع وعدد المعاملات وترتيبها. الـ Function Prototype يُخبر المترجم بالاسم، نوع القيمة المرجعة، عدد المعاملات، أنواعها، وترتيبها؛ بينما الاسم وأنواع المعاملات فقط يُسمى Function Signature.'
+        explanation: '<strong>التحليل: صحيح!</strong> الـ Function Prototype (ويُسمى أيضاً Function Declaration) يُعلن للمترجم اسم الدالة وأنواع معاملاتها قبل استخدامها، وهذا نص ما ورد في سلايد المحاضرة السادسة: إنه يخبر المترجم باسم الدالة وأنواع معاملاتها. ويضيف إليه نوع القيمة المرجعة، أما الجزء الذي يشمل اسم الدالة وأنواع معاملاتها فقط فيُسمى Function Signature.'
     },
     {
         type: 'tf',

@@ -15,9 +15,16 @@
   <!-- Google Fonts & FontAwesome -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css"></noscript>
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="images.png">
+  <meta name="theme-color" content="#070a13">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
 
   <style>
     /* ==========================================================================
@@ -199,9 +206,26 @@
       display: block !important;
     }
 
+    .ide-mobile-note {
+      display: none;
+    }
+
     @media (max-width: 768px) {
       .ide-frame {
-        height: 600px;
+        height: 78vh;
+        min-height: 520px;
+      }
+
+      .ide-mobile-note {
+        display: block;
+        margin: 0 0 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.08);
+        border-right: 3px solid var(--must-accent-light);
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        line-height: 1.7;
       }
       .compiler-tabs {
         flex-direction: column;
@@ -454,6 +478,11 @@
           </div>
         </div>
 
+        <p class="ide-mobile-note">
+          المحرر جوه الصفحة من onecompiler، وعلى الموبايل مساحته ضيقة لأن الشاشة صغيرة.
+          لو حسّيت إنه مش مريح، اضغط "فتح في نافذة مستقلة" فوق واكتب كودك في تبويب كامل.
+        </p>
+
         <!-- Embedded Full C++ Online Compiler -->
         <iframe 
           id="compilerIframe"
@@ -664,7 +693,7 @@
     </div>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
   <script>
     // ----------------------------------------------------------------------
     // Tab Switching Logic

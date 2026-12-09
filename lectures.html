@@ -16,8 +16,14 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Fira+Code:wght@400;600&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/fontawesome.min.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/solid.min.css"></noscript>
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="images.png">
+    <meta name="theme-color" content="#070a13">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-180.png">
     
     <!-- Supabase CDN & Config -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -133,7 +139,7 @@
                 <!-- YouTube Video Container -->
                 <div
                     style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <iframe src="https://www.youtube.com/embed/AHZKNaFDDYY" title="Section 1 Video"
+                    <iframe loading="lazy" src="https://www.youtube.com/embed/AHZKNaFDDYY" title="Section 1 Video"
                         style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen>
@@ -210,7 +216,7 @@
                 <!-- YouTube Video Container -->
                 <div
                     style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <iframe src="https://www.youtube.com/embed/eSVbumQ3BUc" title="Section 2 Video"
+                    <iframe loading="lazy" src="https://www.youtube.com/embed/eSVbumQ3BUc" title="Section 2 Video"
                         style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen>
@@ -266,8 +272,72 @@
                 const grid = document.getElementById('lecturesGrid');
                 if (!grid) return;
 
+                // Stable display order: lecture N then section N, then N+1 ...
+                // (order_index has duplicates in the database, so the raw order is not reliable)
+                const ordered = [...data].sort((a, b) => {
+                    const na = Number(a.item_number) || 0;
+                    const nb = Number(b.item_number) || 0;
+                    if (na !== nb) return na - nb;
+                    const sa = a.type === 'section' ? 1 : 0;
+                    const sb = b.type === 'section' ? 1 : 0;
+                    if (sa !== sb) return sa - sb;
+                    return (Number(a.order_index) || 0) - (Number(b.order_index) || 0);
+                });
+
+                // Placeholder titles (LEC 4, Lecture 10, Section 2 ...) and empty descriptions that are
+                // still stored in the database. Each one is filled from that item's own PDF/PPTX.
+                const CARD_FALLBACKS = {
+                    'lecture:4': {
+                        title: 'Lecture 4: If Statements & Logical Operators',
+                        description: 'شرح جمل اتخاذ القرار (if)، والمعاملات العلاقية والمنطقية (&& و || و !)، ومعاملات التخصيص، والزيادة والنقصان (++ و --) بالصيغتين prefix و postfix، مع مقدمة عن حلقة for.'
+                    },
+                    'lecture:5': {
+                        title: 'Lecture 5: Repetition (Loops)',
+                        description: 'حلقات التكرار الثلاث: for و while و do...while، والفرق بينها، وأمثلة على طباعة الأرقام والفردي والزوجي والتنازلي، والحلقات المتداخلة (Nested Loops).'
+                    },
+                    'lecture:6': {
+                        description: 'تعريف الدوال وأنواعها (مكتبية ومُعرَّفة بواسطة المستخدم)، وبنية الدالة (Header و Body)، والـ Prototype والـ Signature، وطرق تمرير المعاملات (Pass by Value و Pass by Reference)، والقائمة الفارغة للمعاملات.'
+                    },
+                    'lecture:7': {
+                        title: 'Lecture 7: Pointers, References & Recursion',
+                        description: 'المؤشرات: الإعلان والتهيئة بـ nullptr، ومعاملا & و *، وتمرير المعاملات بالمرجع (Reference Parameters)، والقيم الافتراضية للمعاملات (Default Arguments)، ومعامل تحديد النطاق ::، وتحميل الدوال (Function Overloading)، والدوال العودية (Recursion).'
+                    },
+                    'lecture:9': {
+                        title: 'Lecture 9: Arrays',
+                        description: 'المصفوفات (Arrays): تعريفها، والإعلان والتهيئة، والوصول إلى العناصر بالفهرسة التي تبدأ من 0، والمرور على عناصرها بالحلقات، مع أمثلة محلولة.'
+                    },
+                    'lecture:10': {
+                        title: 'Lecture 10: Structures (struct)',
+                        description: 'هياكل البيانات (struct): تعريفها وصيغتها، وإعلان متغيرات الهيكل، والوصول إلى الأعضاء بمعامل النقطة (.)، مع أمثلة محلولة.'
+                    },
+                    'section:2': {
+                        title: 'Section 2: Variables, Data Types & Arithmetic'
+                    },
+                    'section:3': {
+                        title: 'Section 3: If Conditions & Switch',
+                        description: 'تطبيق عملي على جمل الشرط: if و if..else و if..else if، ودمج أكثر من شرط بـ && و ||، وصيغة switch، مع أمثلة محلولة وتمارين.'
+                    },
+                    'section:4': {
+                        title: 'Section 4: Lab Session (Video)',
+                        description: 'فيديو شرح السكشن الرابع. لا توجد سلايدات أو ملخصات مرفوعة لهذا السكشن على الموقع.'
+                    },
+                    'section:5': {
+                        title: 'Section 5: Lab Session (Video)',
+                        description: 'فيديو شرح السكشن الخامس. لا توجد سلايدات أو ملخصات مرفوعة لهذا السكشن على الموقع.'
+                    },
+                    'section:6': {
+                        title: 'Section 6: Lab Session (Video)',
+                        description: 'فيديو شرح السكشن السادس. لا توجد سلايدات أو ملخصات مرفوعة لهذا السكشن على الموقع.'
+                    }
+                };
+
                 // Render dynamic cards from Supabase
-                grid.innerHTML = data.map(item => {
+                grid.innerHTML = ordered.map(item => {
+                    const fallback = CARD_FALLBACKS[item.type + ':' + item.item_number] || {};
+                    const rawTitle = (item.title || '').trim();
+                    const isPlaceholderTitle = !rawTitle || /^(lec|lecture|section)\s*\d+$/i.test(rawTitle);
+                    const title = (isPlaceholderTitle && fallback.title) ? fallback.title : rawTitle;
+                    const description = (item.description || '').trim() || fallback.description || '';
                     if (item.type === 'lecture') {
                         return `
                             <div class="card glass-card">
@@ -276,10 +346,10 @@
                                     <span style="font-size: 0.8rem; background: rgba(59, 130, 246, 0.15); color: #93c5fd; padding: 4px 10px; border-radius: 20px; font-weight: 700;">المحاضرة ${item.item_number}</span>
                                 </div>
                                 <h3 dir="ltr" style="text-align: center; margin-bottom: 12px; font-size: 1.25rem; font-weight: 700;">
-                                    ${item.title}
+                                    ${title}
                                 </h3>
                                 <p style="text-align: center; line-height: 1.7; margin-bottom: 25px; font-size: 0.95rem;">
-                                    ${item.description || ''}
+                                    ${description}
                                 </p>
                                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
                                     ${item.lecture_pdf_url ? `
@@ -307,14 +377,14 @@
                                     <span style="font-size: 0.8rem; background: rgba(16, 185, 129, 0.15); color: #6ee7b7; padding: 4px 10px; border-radius: 20px; font-weight: 700;">السكشن ${item.item_number} (فيديو)</span>
                                 </div>
                                 <h3 dir="ltr" style="text-align: center; margin-bottom: 12px; font-size: 1.25rem; font-weight: 700;">
-                                    ${item.title}
+                                    ${title}
                                 </h3>
                                 <p style="text-align: center; line-height: 1.7; margin-bottom: 20px; font-size: 0.95rem;">
-                                    ${item.description || ''}
+                                    ${description}
                                 </p>
                                 ${item.video_url ? `
                                     <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                                        <iframe src="${item.video_url}" title="${item.title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                                        <iframe loading="lazy" src="${item.video_url}" title="${title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                                     </div>` : ''}
                                 ${item.pptx_url ? `
                                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
@@ -334,7 +404,7 @@
         });
     </script>
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 </body>
 
 </html>

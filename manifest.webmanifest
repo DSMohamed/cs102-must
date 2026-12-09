@@ -1,0 +1,43 @@
+{
+  "name": "CS 102 - MUST IT Educational Portal",
+  "short_name": "CS 102",
+  "description": "بنك الكويزات والمحاضرات والملخصات لمادة CS 102 - كلية تكنولوجيا المعلومات، جامعة مصر للعلوم والتكنولوجيا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070a13",
+  "theme_color": "#070a13",
+  "categories": [
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "الكويزات",
+      "short_name": "كويزات",
+      "url": "./quizzes.html"
+    },
+    {
+      "name": "المحاضرات والملخصات",
+      "short_name": "محاضرات",
+      "url": "./lectures.html"
+    }
+  ]
+}

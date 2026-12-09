@@ -131,41 +131,50 @@ document.addEventListener("DOMContentLoaded", () => {
     const codeBlocks = document.querySelectorAll(".terminal-box pre, .code-block");
     codeBlocks.forEach(block => {
         const parent = block.parentElement;
-        if (!parent) return;
+        if (!parent || block.dataset.copyReady === "1") return;
+        block.dataset.copyReady = "1";
 
-        // Create copy button if not already present
-        if (!parent.querySelector(".copy-code-btn")) {
-            const copyBtn = document.createElement("button");
-            copyBtn.className = "copy-code-btn";
-            copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
-            copyBtn.setAttribute("title", "نسخ الكود");
-            copyBtn.setAttribute("aria-label", "نسخ الكود البرمجي");
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-code-btn";
+        copyBtn.innerHTML = '<i class="fas fa-copy"></i> <span>نسخ</span>';
+        copyBtn.setAttribute("title", "نسخ الكود");
+        copyBtn.setAttribute("aria-label", "نسخ الكود البرمجي");
 
-            copyBtn.addEventListener("click", async () => {
-                const codeToCopy = block.innerText.trim();
-                try {
-                    await navigator.clipboard.writeText(codeToCopy);
-                    copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>تم النسخ!</span>';
-                    copyBtn.classList.add("copied");
-                    setTimeout(() => {
-                        copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
-                        copyBtn.classList.remove("copied");
-                    }, 2000);
-                } catch (err) {
-                    console.error("Failed to copy code: ", err);
-                }
-            });
-
-            // If terminal-box, insert into header, otherwise append to container
-            const terminalHeader = parent.querySelector(".terminal-header");
-            if (terminalHeader) {
-                copyBtn.style.position = "static";
-                copyBtn.style.marginRight = "auto";
-                terminalHeader.appendChild(copyBtn);
-            } else {
-                parent.style.position = "relative";
-                parent.appendChild(copyBtn);
+        copyBtn.addEventListener("click", async () => {
+            // Copy the snippet text only: drop the button, keep the line breaks and indentation.
+            const clone = block.cloneNode(true);
+            clone.querySelectorAll(".copy-code-btn").forEach(el => el.remove());
+            const codeToCopy = clone.textContent.replace(/^\s*\n/, "").replace(/\s+$/, "");
+            try {
+                await navigator.clipboard.writeText(codeToCopy);
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>تم النسخ!</span>';
+                copyBtn.classList.add("copied");
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i class="fas fa-copy"></i> <span>نسخ</span>';
+                    copyBtn.classList.remove("copied");
+                }, 2000);
+            } catch (err) {
+                console.error("Failed to copy code: ", err);
             }
+        });
+
+        const terminalHeader = parent.querySelector(".terminal-header");
+        if (terminalHeader) {
+            // Terminal windows keep the button in their title bar
+            copyBtn.style.position = "static";
+            copyBtn.style.marginRight = "auto";
+            terminalHeader.appendChild(copyBtn);
+        } else if (block.classList.contains("code-block")) {
+            // Code blocks own their button: first child, on its own row above the snippet
+            const first = block.firstChild;
+            if (first && first.nodeType === Node.TEXT_NODE) {
+                first.nodeValue = first.nodeValue.replace(/^[ \t]*\r?\n/, "");
+            }
+            block.insertBefore(copyBtn, block.firstChild);
+        } else {
+            parent.style.position = "relative";
+            parent.appendChild(copyBtn);
         }
     });
 });
@@ -217,3 +226,107 @@ function filterContent() {
         noResultsMsg.remove();
     }
 }
+
+/* ==========================================================================
+   PWA: service worker registration, offline banner, offline IDE notice
+   ========================================================================== */
+(function () {
+    var BANNER_ID = 'pwa-offline-banner';
+
+    function handleIframes(offline) {
+        var frame = document.getElementById('compilerIframe');
+        if (!frame) return;
+        var notice = document.getElementById('ide-offline-notice');
+        if (offline) {
+            frame.style.display = 'none';
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'ide-offline-notice';
+                notice.style.cssText = 'padding:26px;text-align:center;color:var(--text-sub);line-height:1.9;' +
+                    'background:rgba(18,25,40,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:12px;margin:12px 0;';
+                notice.innerHTML = '<i class="fas fa-plug-circle-xmark" style="font-size:2rem;color:#f59e0b;display:block;margin-bottom:12px;"></i>' +
+                    '<strong style="color:#fff;display:block;margin-bottom:8px;">المترجم محتاج إنترنت</strong>' +
+                    'onecompiler شغال أونلاين، فمش بيشتغل أوفلاين. أول ما الاتصال يرجع هيرجع تلقائياً، ' +
+                    'وتقدر تذاكر الكويزات في الوقت ده.';
+                frame.parentNode.insertBefore(notice, frame);
+            }
+        } else if (notice) {
+            notice.remove();
+            frame.style.display = '';
+            frame.src = frame.src;
+        }
+    }
+
+    function showBanner() {
+        if (document.getElementById(BANNER_ID)) return;
+        var bar = document.createElement('div');
+        bar.id = BANNER_ID;
+        bar.setAttribute('role', 'status');
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b45309;color:#fff;' +
+            'font-family:var(--font-family,sans-serif);font-size:0.85rem;line-height:1.6;padding:8px 14px;text-align:center;';
+        bar.textContent = 'أنت غير متصل بالإنترنت. الكويزات وتقدمك شغالين، لكن كروت المحاضرات والمترجم محتاجين اتصال.';
+        document.body.appendChild(bar);
+        document.body.style.paddingTop = '38px';
+        handleIframes(true);
+    }
+
+    function hideBanner() {
+        var bar = document.getElementById(BANNER_ID);
+        if (bar) bar.remove();
+        document.body.style.paddingTop = '';
+        handleIframes(false);
+    }
+
+    function sync() {
+        if (navigator.onLine) hideBanner(); else showBanner();
+    }
+
+    var installEvent = null;
+
+    function showInstallButton() {
+        if (document.getElementById('pwa-install-btn')) return;
+        var btn = document.createElement('button');
+        btn.id = 'pwa-install-btn';
+        btn.type = 'button';
+        btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:9998;display:flex;align-items:center;gap:8px;' +
+            'padding:11px 18px;border:none;border-radius:999px;background:#2563eb;color:#fff;font-family:var(--font-family,sans-serif);' +
+            'font-size:0.9rem;font-weight:bold;box-shadow:0 10px 25px rgba(37,99,235,0.45);cursor:pointer;';
+        btn.innerHTML = '<i class="fas fa-download"></i> تثبيت التطبيق';
+        btn.onclick = function () {
+            if (!installEvent) return;
+            installEvent.prompt();
+            installEvent.userChoice.then(function () {
+                installEvent = null;
+                btn.remove();
+            }).catch(function () {});
+        };
+        document.body.appendChild(btn);
+    }
+
+    // Chrome fires this only when the site meets the install criteria.
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        installEvent = event;
+        window.__cs102Installable = true;
+        showInstallButton();
+    });
+
+    window.addEventListener('appinstalled', function () {
+        var btn = document.getElementById('pwa-install-btn');
+        if (btn) btn.remove();
+    });
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () { /* file:// or unsupported */ });
+        });
+    }
+
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', sync);
+    } else {
+        sync();
+    }
+})();
