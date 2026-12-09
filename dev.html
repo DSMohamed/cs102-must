@@ -699,36 +699,32 @@
             });
         }
 
-        // Cloudflare R2 Upload Worker URL (unified compiler & upload worker)
-        const CLOUDFLARE_UPLOAD_WORKER_URL = "https://cs102-compiler-api.hhvgg2631.workers.dev";
-
-        // Handle file upload to Cloudflare R2
+        // Handle file upload (local dev server only). Public upload endpoint is disabled.
         async function handleFileUpload(fileInput, targetInputId, dropzoneId) {
             const file = fileInput.files[0];
             if (!file) return;
 
             const dropzone = document.getElementById(dropzoneId);
             const progressContainer = document.getElementById(`${dropzoneId}-progress`);
-            const progressBar = progressContainer ? progressContainer.querySelector('.upload-progress-bar') : null;
+            const progressBar = progressContainer ? progressContainer.querySelector(`.upload-progress-bar`) : null;
             const textElem = document.getElementById(`${dropzoneId}-text`);
             const targetInput = document.getElementById(targetInputId);
 
             // Size check: limit to 100MB
             if (file.size > 100 * 1024 * 1024) {
                 alert(`حجم الملف كبير جداً (${(file.size / (1024*1024)).toFixed(1)}MB). الحد الأقصى المسموح به هو 100MB.`);
-                fileInput.value = '';
+                fileInput.value = "";
                 return;
             }
 
-            const isLocal = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-            const uploadEndpoint = CLOUDFLARE_UPLOAD_WORKER_URL || (isLocal ? '/api/upload' : null);
+            const isLocal = ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
+            const uploadEndpoint = isLocal ? "/api/upload" : null;
 
             if (!uploadEndpoint) {
-                alert("تنبيه: ميزة رفع الملفات المباشرة تتطلب تفعيل Cloudflare Upload Worker أو تشغيل السيرفر المحلي (npm run dev).\n\nيمكنك دائماً وضع رابط الملف المباشر يدوياً في الخانة أدناه.");
-                fileInput.value = '';
+                alert("الرفع المباشر معطل على النسخة المنشورة. ارفع الملف يدويًا ثم ضع الرابط العام في خانة الرابط.");
+                fileInput.value = "";
                 return;
             }
-
             // Update dropzone UI to Uploading state
             dropzone.classList.remove('uploaded');
             dropzone.classList.add('uploading');
