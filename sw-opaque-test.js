@@ -20,8 +20,19 @@ self.addEventListener('install', event => {
         const cache = await caches.open(CACHE);
         for (const url of TARGETS) {
             try {
-                await cache.add(new Request(url, { mode: 'no-cors' }));
-                await log({ step: 'add', url: url, ok: true });
+                /* cache.add() rejects opaque responses (status 0), so fetch then put. */
+                const response = await fetch(new Request(url, { mode: 'no-cors' }));
+                await cache.put(url, response);
+                const stored = await cache.match(url);
+                await log({
+                    step: 'add',
+                    url: url,
+                    ok: true,
+                    fetchedType: response.type,
+                    fetchedStatus: response.status,
+                    storedType: stored ? stored.type : null,
+                    storedStatus: stored ? stored.status : null
+                });
             } catch (err) {
                 await log({ step: 'add', url: url, ok: false, error: String(err) });
             }
