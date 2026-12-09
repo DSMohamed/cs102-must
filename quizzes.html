@@ -16,6 +16,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/png" href="images.png">
+    <link rel="apple-touch-icon" href="images.png">
 
     <style>
         /* Quiz Specific Styling with Glassmorphism & Animations */
@@ -1011,8 +1013,8 @@
 
                     if (userAnswers[currentIdx] !== null) {
                         btn.disabled = true;
-                        if (idx === q.answer) btn.classList.add('correct');
-                        if (userAnswers[currentIdx].selected === idx && idx !== q.answer) btn.classList.add('wrong');
+                        if (isCorrectOption(q, idx)) btn.classList.add('correct');
+                        if (userAnswers[currentIdx].selected === idx && !isCorrectOption(q, idx)) btn.classList.add('wrong');
                     } else {
                         btn.onclick = () => selectOption(idx);
                     }
@@ -1036,9 +1038,14 @@
             }
         }
 
+        // A question may accept more than one correct option: answer is a number or an array of numbers.
+        function isCorrectOption(q, idx) {
+            return Array.isArray(q.answer) ? q.answer.includes(idx) : idx === q.answer;
+        }
+
         function selectOption(idx) {
             const q = questions[currentIdx];
-            const isCorrect = (idx === q.answer);
+            const isCorrect = isCorrectOption(q, idx);
             if (isCorrect) score++;
 
             userAnswers[currentIdx] = { selected: idx, isCorrect: isCorrect };
@@ -1151,4 +1158,4 @@
     <script src="script.js"></script>
 </body>
 
-</html>
+             </html>
