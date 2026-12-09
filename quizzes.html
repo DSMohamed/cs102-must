@@ -1716,7 +1716,7 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
 
             document.getElementById('quiz-interface').classList.add('hidden');
             document.getElementById('results-card').classList.remove('hidden');
-            document.getElementById('final-score').textContent = fmtMark(score) + ' / ' + questions.length;
+            document.getElementById('final-score').textContent = fmtMark(score) + ' من ' + questions.length;
             document.getElementById('final-percentage').textContent = Math.round((score / questions.length) * 100) + '%';
             document.getElementById('final-time').textContent = clockText(secondsElapsed);
             document.getElementById('results-quiz-name').textContent = QUIZ_NAMES[selectedQuiz] || '';
@@ -1842,4 +1842,4 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
     <script src="script.js"></script>
 </body>
 
-            </html>
+             </html>
