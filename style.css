@@ -224,7 +224,7 @@ body {
         top: 68px;
         right: 0;
         left: 0;
-        background: rgba(8, 12, 22, 0.98);
+        background: #080c16;
         backdrop-filter: blur(25px);
         -webkit-backdrop-filter: blur(25px);
         flex-direction: column;
@@ -241,7 +241,8 @@ body {
     }
 
     .nav-links.active {
-        max-height: 450px;
+        max-height: calc(100vh - 76px);
+        overflow-y: auto;
         opacity: 1;
         visibility: visible;
     }
@@ -620,11 +621,24 @@ body {
     color: #e2e8f0;
     direction: ltr;
     text-align: left;
+    white-space: pre;
+    tab-size: 4;
+    -moz-tab-size: 4;
     overflow-x: auto;
     margin-top: 15px;
     font-size: 0.92rem;
     line-height: 1.6;
     position: relative;
+}
+
+/* Copy button that lives inside a code block: its own row above the snippet,
+   so it never covers the concept icon or the first line of code. */
+.code-block > .copy-code-btn {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: 0 0 12px auto;
+    white-space: nowrap;
 }
 
 .code-keyword { color: #f472b6; font-weight: bold; }
