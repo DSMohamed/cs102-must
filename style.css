@@ -529,6 +529,9 @@ body {
     font-size: 0.92rem;
     line-height: 1.65;
     color: #e2e8f0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     overflow-x: auto;
 }
 
@@ -621,7 +624,9 @@ body {
     color: #e2e8f0;
     direction: ltr;
     text-align: left;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     tab-size: 4;
     -moz-tab-size: 4;
     overflow-x: auto;
