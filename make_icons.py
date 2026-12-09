@@ -13,5 +13,7 @@ top = (h - side) // 2
 im = im.crop((left, top, left + side, top + side))
 
 for size, name in ((512, "icon-512.png"), (192, "icon-192.png"), (180, "icon-180.png")):
-    im.resize((size, size), Image.LANCZOS).save(name, optimize=True)
+    # 256-colour palette keeps the file small; it is a photo-like poster, so
+    # the loss is invisible at icon sizes and saves ~30 KB per download.
+    im.resize((size, size), Image.LANCZOS).quantize(colors=256, method=Image.MEDIANCUT).save(name, optimize=True)
     print("wrote", name)
