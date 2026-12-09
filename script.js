@@ -131,41 +131,50 @@ document.addEventListener("DOMContentLoaded", () => {
     const codeBlocks = document.querySelectorAll(".terminal-box pre, .code-block");
     codeBlocks.forEach(block => {
         const parent = block.parentElement;
-        if (!parent) return;
+        if (!parent || block.dataset.copyReady === "1") return;
+        block.dataset.copyReady = "1";
 
-        // Create copy button if not already present
-        if (!parent.querySelector(".copy-code-btn")) {
-            const copyBtn = document.createElement("button");
-            copyBtn.className = "copy-code-btn";
-            copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
-            copyBtn.setAttribute("title", "نسخ الكود");
-            copyBtn.setAttribute("aria-label", "نسخ الكود البرمجي");
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "copy-code-btn";
+        copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
+        copyBtn.setAttribute("title", "نسخ الكود");
+        copyBtn.setAttribute("aria-label", "نسخ الكود البرمجي");
 
-            copyBtn.addEventListener("click", async () => {
-                const codeToCopy = block.innerText.trim();
-                try {
-                    await navigator.clipboard.writeText(codeToCopy);
-                    copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>تم النسخ!</span>';
-                    copyBtn.classList.add("copied");
-                    setTimeout(() => {
-                        copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
-                        copyBtn.classList.remove("copied");
-                    }, 2000);
-                } catch (err) {
-                    console.error("Failed to copy code: ", err);
-                }
-            });
-
-            // If terminal-box, insert into header, otherwise append to container
-            const terminalHeader = parent.querySelector(".terminal-header");
-            if (terminalHeader) {
-                copyBtn.style.position = "static";
-                copyBtn.style.marginRight = "auto";
-                terminalHeader.appendChild(copyBtn);
-            } else {
-                parent.style.position = "relative";
-                parent.appendChild(copyBtn);
+        copyBtn.addEventListener("click", async () => {
+            // Copy the snippet text only: drop the button, keep the line breaks and indentation.
+            const clone = block.cloneNode(true);
+            clone.querySelectorAll(".copy-code-btn").forEach(el => el.remove());
+            const codeToCopy = clone.textContent.replace(/^\s*\n/, "").replace(/\s+$/, "");
+            try {
+                await navigator.clipboard.writeText(codeToCopy);
+                copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>تم النسخ!</span>';
+                copyBtn.classList.add("copied");
+                setTimeout(() => {
+                    copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
+                    copyBtn.classList.remove("copied");
+                }, 2000);
+            } catch (err) {
+                console.error("Failed to copy code: ", err);
             }
+        });
+
+        const terminalHeader = parent.querySelector(".terminal-header");
+        if (terminalHeader) {
+            // Terminal windows keep the button in their title bar
+            copyBtn.style.position = "static";
+            copyBtn.style.marginRight = "auto";
+            terminalHeader.appendChild(copyBtn);
+        } else if (block.classList.contains("code-block")) {
+            // Code blocks own their button: first child, on its own row above the snippet
+            const first = block.firstChild;
+            if (first && first.nodeType === Node.TEXT_NODE) {
+                first.nodeValue = first.nodeValue.replace(/^[ \t]*\r?\n/, "");
+            }
+            block.insertBefore(copyBtn, block.firstChild);
+        } else {
+            parent.style.position = "relative";
+            parent.appendChild(copyBtn);
         }
     });
 });
