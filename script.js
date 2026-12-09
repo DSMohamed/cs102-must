@@ -226,3 +226,72 @@ function filterContent() {
         noResultsMsg.remove();
     }
 }
+
+/* ==========================================================================
+   PWA: service worker registration, offline banner, offline IDE notice
+   ========================================================================== */
+(function () {
+    var BANNER_ID = 'pwa-offline-banner';
+
+    function handleIframes(offline) {
+        var frame = document.getElementById('compilerIframe');
+        if (!frame) return;
+        var notice = document.getElementById('ide-offline-notice');
+        if (offline) {
+            frame.style.display = 'none';
+            if (!notice) {
+                notice = document.createElement('div');
+                notice.id = 'ide-offline-notice';
+                notice.style.cssText = 'padding:26px;text-align:center;color:var(--text-sub);line-height:1.9;' +
+                    'background:rgba(18,25,40,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:12px;margin:12px 0;';
+                notice.innerHTML = '<i class="fas fa-plug-circle-xmark" style="font-size:2rem;color:#f59e0b;display:block;margin-bottom:12px;"></i>' +
+                    '<strong style="color:#fff;display:block;margin-bottom:8px;">المترجم محتاج إنترنت</strong>' +
+                    'onecompiler شغال أونلاين، فمش بيشتغل أوفلاين. أول ما الاتصال يرجع هيرجع تلقائياً، ' +
+                    'وتقدر تذاكر الكويزات في الوقت ده.';
+                frame.parentNode.insertBefore(notice, frame);
+            }
+        } else if (notice) {
+            notice.remove();
+            frame.style.display = '';
+            frame.src = frame.src;
+        }
+    }
+
+    function showBanner() {
+        if (document.getElementById(BANNER_ID)) return;
+        var bar = document.createElement('div');
+        bar.id = BANNER_ID;
+        bar.setAttribute('role', 'status');
+        bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#b45309;color:#fff;' +
+            'font-family:var(--font-family,sans-serif);font-size:0.85rem;line-height:1.6;padding:8px 14px;text-align:center;';
+        bar.textContent = 'أنت غير متصل بالإنترنت. الكويزات وتقدمك شغالين، لكن كروت المحاضرات والمترجم محتاجين اتصال.';
+        document.body.appendChild(bar);
+        document.body.style.paddingTop = '38px';
+        handleIframes(true);
+    }
+
+    function hideBanner() {
+        var bar = document.getElementById(BANNER_ID);
+        if (bar) bar.remove();
+        document.body.style.paddingTop = '';
+        handleIframes(false);
+    }
+
+    function sync() {
+        if (navigator.onLine) hideBanner(); else showBanner();
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('sw.js').catch(function () { /* file:// or unsupported */ });
+        });
+    }
+
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', sync);
+    } else {
+        sync();
+    }
+})();
