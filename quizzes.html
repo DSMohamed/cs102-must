@@ -831,7 +831,8 @@
                 <h2>نتيجة الاختبار النهائي</h2>
                 <p id="results-quiz-name" style="color: var(--text-sub); margin-bottom: 6px;"></p>
                 <p>الاختيار من متعدد والصح والخطأ مصححان تلقائياً. الأسئلة الكتابية بتتصحح بالكلمات المفتاحية
-                    للإجابة النموذجية، فدرجتها تقريبية.</p>
+                    للإجابة النموذجية: المصطلحات موجودة = الدرجة كاملة، إجابة بأسلوبك من غير المصطلحات = نصف
+                    درجة، والفراغ أو "لا أعرف" = صفر.</p>
 
                 <div style="margin: 30px 0; display: flex; justify-content: center; gap: 30px; flex-wrap: wrap;">
                     <div
@@ -1581,12 +1582,13 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             userAnswers[currentIdx] = {
                 text: text,
                 mark: result.mark,
-                isCorrect: result.mark === null ? null : result.mark >= 1,
+                isCorrect: result.mark >= 1,
                 matched: result.matched,
                 total: result.total,
-                auto: result.mark !== null
+                reason: result.reason,
+                auto: true
             };
-            if (result.mark !== null) score += result.mark;
+            score += result.mark;
             saveProgress();
             renderQuestion();
         }
@@ -1605,20 +1607,32 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
 
         /* Keyword marking: full when the key terms are there, half when partly there
            or reworded, zero when nothing matches. Approximate by nature. */
+        /* An answer that only says "I don't know" is worth zero, never half. */
+        const DONT_KNOW = ['لا اعرف', 'معرفش', 'مش عارف', 'مابعرفش', 'لا اعلم', 'مش فاهم', 'مش متاكد', 'idk', 'i dont know', 'no idea', 'dunno'];
+        function isDontKnowAnswer(ans) {
+            const t = ans.replace(/[^\u0621-\u064Aa-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+            if (!t || t.length > 30) return false;
+            return DONT_KNOW.some(p => t.indexOf(p) !== -1);
+        }
+
+        /* Full when the key terms are there. Half when the student tried in their own
+           words without the terms. Zero only for an empty answer or "I don't know". */
         function markEssay(q, idx, text) {
             const ans = normalizeText(text);
             const key = selectedQuiz + ':' + idx;
             const raw = (typeof ESSAY_KEYWORDS !== 'undefined' && ESSAY_KEYWORDS[key]) ? ESSAY_KEYWORDS[key] : [];
             const kws = raw.map(k => ({ raw: String(k), norm: normalizeText(String(k)) })).filter(k => k.norm.length > 0);
+            if (!ans) return { mark: 0, matched: [], total: kws.length, reason: 'empty' };
+            if (isDontKnowAnswer(ans)) return { mark: 0, matched: [], total: kws.length, reason: 'dontknow' };
             const exp = q.expectedOutput !== undefined ? normalizeText(String(q.expectedOutput)) : '';
             if (exp && exp.length > 0 && exp.length <= 40 && (ans === exp || ans.indexOf(exp) !== -1)) {
-                return { mark: 1, matched: [String(q.expectedOutput)], total: kws.length || 1 };
+                return { mark: 1, matched: [String(q.expectedOutput)], total: kws.length || 1, reason: 'full' };
             }
-            if (!kws.length) return { mark: null, matched: [], total: 0 };
+            if (!kws.length) return { mark: 0.5, matched: [], total: 0, reason: 'unchecked' };
             const matched = kws.filter(k => ans.indexOf(k.norm) !== -1);
             const ratio = matched.length / kws.length;
-            const mark = ratio >= 0.4 ? 1 : ratio >= 0.15 ? 0.5 : 0;
-            return { mark: mark, matched: matched.map(m => m.raw), total: kws.length, ratio: ratio };
+            const mark = ratio >= 0.4 ? 1 : 0.5;
+            return { mark: mark, matched: matched.map(m => m.raw), total: kws.length, ratio: ratio, reason: mark === 1 ? 'full' : 'partial' };
         }
 
         function renderEssayResult(q, saved) {
@@ -1628,21 +1642,26 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             expBox.innerHTML = '';
 
             const mark = typeof saved.mark === 'number' ? saved.mark : 0;
-            const label = mark >= 1 ? 'إجابة كاملة' : mark > 0 ? 'إجابة ناقصة (نصف درجة)' : 'لا يوجد تطابق';
+            const reason = saved.reason || '';
+            const label = mark >= 1 ? 'إجابة كاملة'
+                : mark > 0 ? (reason === 'unchecked' ? 'نصف درجة (محاولة)' : 'نصف درجة (بأسلوبك)')
+                    : (reason === 'dontknow' ? 'صفر (لا أعرف)' : 'صفر (مفيش إجابة)');
             const head = el('div', 'essay-mark ' + (mark >= 1 ? 'full' : mark > 0 ? 'half' : 'zero'));
             head.appendChild(el('i', 'fas ' + (mark >= 1 ? 'fa-circle-check' : mark > 0 ? 'fa-circle-half-stroke' : 'fa-circle-xmark')));
             head.appendChild(el('span', '', ' ' + label + ' — ' + fmtMark(mark) + ' درجة'));
             expBox.appendChild(head);
 
-            if (saved.auto === false || saved.mark === null) {
-                expBox.appendChild(el('p', 'essay-note', 'مفيش كلمات مفتاحية محفوظة للسؤال ده، فالتصحيح هنا يدوي.'));
+            if (reason === 'dontknow') {
+                expBox.appendChild(el('p', 'essay-note', 'كتبت إنك مش عارف الإجابة، فالسؤال أخد صفر. راجع الإجابة النموذجية تحت وحاول تاني بعد ما تذاكرها.'));
+            } else if (reason === 'unchecked') {
+                expBox.appendChild(el('p', 'essay-note', 'مفيش كلمات مفتاحية محفوظة للسؤال ده، فإديتك نصف درجة لأنك حاولت. راجع الإجابة النموذجية تحت وعدّل الدرجة لو محتاج.'));
             } else {
-                const note = el('p', 'essay-note', 'تصحيح الأسئلة الكتابية بالكلمات المفتاحية تقريبي: بيقارن إجابتك بمصطلحات الإجابة النموذجية، فممكن يقلل درجة إجابة صح مكتوبة بأسلوب تاني، أو يزود درجة إجابة فيها المصطلحات بس مش صح. راجع الإجابة النموذجية وعدّل الدرجة لو محتاج.');
+                const note = el('p', 'essay-note', 'تصحيح الأسئلة الكتابية بالكلمات المفتاحية تقريبي: لو المصطلحات المطلوبة موجودة في إجابتك تاخد الدرجة كاملة، ولو كتبت إجابتك بأسلوبك من غير المصطلحات تاخد نصف درجة لأنك حاولت. راجع الإجابة النموذجية وعدّل الدرجة لو محتاج.');
                 expBox.appendChild(note);
                 if (saved.matched && saved.matched.length) {
                     expBox.appendChild(el('p', 'essay-matched', 'مصطلحات موجودة في إجابتك: ' + saved.matched.join(' · ')));
                 } else {
-                    expBox.appendChild(el('p', 'essay-matched', 'مفيش أي مصطلح من الإجابة النموذجية في إجابتك.'));
+                    expBox.appendChild(el('p', 'essay-matched', 'مفيش أي مصطلح من الإجابة النموذجية في إجابتك، فالدرجة نصف لأنك حاولت.'));
                 }
                 expBox.appendChild(el('p', 'essay-matched', 'المصطلحات المطلوبة: ' + (ESSAY_KEYWORDS[selectedQuiz + ':' + currentIdx] || []).join(' · ')));
             }
@@ -1842,4 +1861,4 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
     <script src="script.js"></script>
 </body>
 
-             </html>
+    </html>
