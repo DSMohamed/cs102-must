@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>opaque cache test</title>
+<style>body{background:#0b1220;color:#e2e8f0;font-family:system-ui,sans-serif;padding:20px;line-height:1.7}a,button{display:inline-block;margin:8px 0;padding:10px 16px;background:#1d4ed8;color:#fff;border:0;border-radius:10px;font-size:1rem;text-decoration:none}pre{background:#111827;padding:12px;border-radius:10px;white-space:pre-wrap;font-size:.8rem}</style>
+</head>
+<body>
+<h1 style="font-size:1.1rem">Opaque cache test</h1>
+<p>temporary page, safe to delete</p>
+<button id="reg">1. register test SW</button>
+<button id="status">2. read cache state</button>
+<p><a id="link" href="https://cdn.cs102-must.sytharia.com/materials/1791547323485-lect_3-Fall_2026-2027.pdf" target="_blank">3a. open PDF in a new tab</a></p>
+<p><a id="same" href="https://cdn.cs102-must.sytharia.com/materials/1791547323485-lect_3-Fall_2026-2027.pdf">3b. open PDF in this tab</a></p>
+<button id="iframeBtn">3c. show PDF in an iframe below</button>
+<div id="frameHolder" style="margin-top:10px"></div>
+<button id="log">4. read SW log</button>
+<pre id="out">ready</pre>
+<script>
+const out = document.getElementById('out');
+const TARGET = 'https://cdn.cs102-must.sytharia.com/materials/1791547323485-lect_3-Fall_2026-2027.pdf';
+function show(x) { out.textContent = typeof x === 'string' ? x : JSON.stringify(x, null, 1); }
+document.getElementById('reg').onclick = async () => {
+    try {
+        await navigator.serviceWorker.register('sw-opaque-test.js', { scope: './' });
+        await navigator.serviceWorker.ready;
+        show('registered, controller=' + Boolean(navigator.serviceWorker.controller));
+    } catch (e) { show('register failed: ' + e); }
+};
+document.getElementById('status').onclick = async () => {
+    const keys = await caches.keys();
+    const res = { keys: keys, entries: [] };
+    if (keys.indexOf('opaque-test') !== -1) {
+        const c = await caches.open('opaque-test');
+        for (const req of await c.keys()) {
+            const m = await c.match(req);
+            res.entries.push({ url: req.url, type: m && m.type, status: m && m.status, ok: m && m.ok });
+        }
+    }
+    show(res);
+};
+document.getElementById('iframeBtn').onclick = () => {
+    document.getElementById('frameHolder').innerHTML =
+        '<iframe src="' + TARGET + '" style="width:100%;height:420px;border:1px solid #334155;border-radius:10px"></iframe>';
+    show('iframe inserted for ' + TARGET);
+};
+document.getElementById('log').onclick = async () => {
+    const c = await caches.open('opaque-test-log');
+    const rows = [];
+    for (const req of await c.keys()) {
+        const r = await c.match(req);
+        rows.push(JSON.parse(await r.text()));
+    }
+    show(rows);
+};
+</script>
+</body>
+</html>
