@@ -2,7 +2,9 @@
    CS 102 - MUST IT - service worker
    --------------------------------------------------------------------------
    Caching strategy:
-     - HTML pages          -> network first, cache fallback, then offline.html
+     - HTML pages          -> stale-while-revalidate: the cached page shows instantly
+                              and a fresh copy is fetched in the background for the
+                              next visit (offline.html if there is nothing cached)
      - quiz data (*.js)    -> network first, cache fallback (a quiz is never stale)
      - static files        -> cache first (style.css, script.js, images, fonts)
      - Supabase / iframes  -> straight to the network, never cached
@@ -11,7 +13,7 @@
    in activate(), so a new version is picked up on the next visit.
    ========================================================================== */
 
-const CACHE_VERSION = 'cs102-pwa-v3';
+const CACHE_VERSION = 'cs102-pwa-v4';
 const STATIC_CACHE = CACHE_VERSION + '-static';
 const PAGE_CACHE = CACHE_VERSION + '-pages';
 
@@ -19,6 +21,7 @@ const PRECACHE_STATIC = [
     './style.css',
     './script.js',
     './images.png',
+    './icon-192.png',
     './favicon.ico',
     './supabase-config.js',
     './quiz5-questions.js',
@@ -77,26 +80,31 @@ async function networkFirst(request, cacheName) {
     }
 }
 
-async function networkFirstPage(request) {
+async function staleWhileRevalidatePage(request) {
     const cache = await caches.open(PAGE_CACHE);
-    try {
-        const response = await fetch(request);
+    const cached = await cache.match(request, { ignoreSearch: true });
+
+    // Kick off the background refresh either way; it updates the cache for the next visit.
+    const refresh = fetch(request).then(response => {
         if (response && response.ok) {
             cache.put(request, response.clone()).catch(() => null);
         }
         return response;
-    } catch (error) {
-        const cached = await cache.match(request, { ignoreSearch: true });
-        if (cached) return cached;
-        const offline = await cache.match('./offline.html');
-        if (offline) return offline;
-        return new Response(
-            '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
-            '<title>غير متصل</title><body style="background:#070a13;color:#f8fafc;font-family:sans-serif;padding:40px;text-align:center">' +
-            '<h1>مفيش اتصال بالإنترنت</h1><p>افتح صفحة الكويزات من التطبيق وهي شغالة أوفلاين.</p></body></html>',
-            { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-        );
-    }
+    }).catch(() => null);
+
+    if (cached) return cached;
+
+    const response = await refresh;
+    if (response) return response;
+
+    const offline = await cache.match('./offline.html');
+    if (offline) return offline;
+    return new Response(
+        '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">' +
+        '<title>غير متصل</title><body style="background:#070a13;color:#f8fafc;font-family:sans-serif;padding:40px;text-align:center">' +
+        '<h1>مفيش اتصال بالإنترنت</h1><p>افتح صفحة الكويزات من التطبيق وهي شغالة أوفلاين.</p></body></html>',
+        { headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+    );
 }
 
 async function cacheFirst(request, cacheName) {
@@ -122,9 +130,9 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Pages: network first, then the cached copy, then the offline page.
+    // Pages: show the cached copy instantly, refresh it in the background.
     if (request.mode === 'navigate' || (url.origin === location.origin && /\.html?$/.test(url.pathname))) {
-        event.respondWith(networkFirstPage(request));
+        event.respondWith(staleWhileRevalidatePage(request));
         return;
     }
 
