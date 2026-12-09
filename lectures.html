@@ -139,7 +139,7 @@
                 <!-- YouTube Video Container -->
                 <div
                     style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <iframe src="https://www.youtube.com/embed/AHZKNaFDDYY" title="Section 1 Video"
+                    <iframe loading="lazy" src="https://www.youtube.com/embed/AHZKNaFDDYY" title="Section 1 Video"
                         style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen>
@@ -216,7 +216,7 @@
                 <!-- YouTube Video Container -->
                 <div
                     style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <iframe src="https://www.youtube.com/embed/eSVbumQ3BUc" title="Section 2 Video"
+                    <iframe loading="lazy" src="https://www.youtube.com/embed/eSVbumQ3BUc" title="Section 2 Video"
                         style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                         allowfullscreen>
@@ -384,7 +384,7 @@
                                 </p>
                                 ${item.video_url ? `
                                     <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; margin-bottom: 18px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                                        <iframe src="${item.video_url}" title="${title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                                        <iframe loading="lazy" src="${item.video_url}" title="${title}" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                                     </div>` : ''}
                                 ${item.pptx_url ? `
                                     <div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto;">
