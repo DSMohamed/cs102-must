@@ -281,6 +281,41 @@ function filterContent() {
         if (navigator.onLine) hideBanner(); else showBanner();
     }
 
+    var installEvent = null;
+
+    function showInstallButton() {
+        if (document.getElementById('pwa-install-btn')) return;
+        var btn = document.createElement('button');
+        btn.id = 'pwa-install-btn';
+        btn.type = 'button';
+        btn.style.cssText = 'position:fixed;bottom:18px;left:18px;z-index:9998;display:flex;align-items:center;gap:8px;' +
+            'padding:11px 18px;border:none;border-radius:999px;background:#2563eb;color:#fff;font-family:var(--font-family,sans-serif);' +
+            'font-size:0.9rem;font-weight:bold;box-shadow:0 10px 25px rgba(37,99,235,0.45);cursor:pointer;';
+        btn.innerHTML = '<i class="fas fa-download"></i> تثبيت التطبيق';
+        btn.onclick = function () {
+            if (!installEvent) return;
+            installEvent.prompt();
+            installEvent.userChoice.then(function () {
+                installEvent = null;
+                btn.remove();
+            }).catch(function () {});
+        };
+        document.body.appendChild(btn);
+    }
+
+    // Chrome fires this only when the site meets the install criteria.
+    window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        installEvent = event;
+        window.__cs102Installable = true;
+        showInstallButton();
+    });
+
+    window.addEventListener('appinstalled', function () {
+        var btn = document.getElementById('pwa-install-btn');
+        if (btn) btn.remove();
+    });
+
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
             navigator.serviceWorker.register('sw.js').catch(function () { /* file:// or unsupported */ });
