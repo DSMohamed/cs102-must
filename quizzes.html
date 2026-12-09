@@ -13,8 +13,10 @@
     <meta property="og:type" content="website">
 
     <title>الكويز التفاعلي - CS 102</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"></noscript>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="images.png">
     <meta name="theme-color" content="#070a13">
@@ -871,12 +873,8 @@
 
     </section>
 
-    <script src="script.js"></script>
-    <script src="quiz5-questions.js"></script>
-    <script src="quiz6-questions.js"></script>
-    <script src="quiz7-questions.js"></script>
-    <script src="quiz8-questions.js"></script>
-    <script src="quiz9-questions.js"></script>
+    <script src="script.js" defer></script>
+    <!-- Quizzes 5-9 load on demand: see loadQuizData() in the engine below -->
     <script>
         // Quiz 1 Questions (50 Questions Full)
         const quiz1Questions = [
@@ -1232,12 +1230,48 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
         let navigatorOpen = false;
         let resumedFromSave = false;
 
-        function allQuizzes() {
-            return {
-                1: quiz1Questions, 2: quiz2Questions, 3: quiz3Questions,
-                4: quiz4Questions, 5: quiz5Questions, 6: quiz6Questions,
-                7: quiz7Questions, 8: quiz8Questions, 9: quiz9Questions
-            };
+        const QUIZ_FILES = {
+            5: 'quiz5-questions.js', 6: 'quiz6-questions.js', 7: 'quiz7-questions.js',
+            8: 'quiz8-questions.js', 9: 'quiz9-questions.js'
+        };
+        const loadedQuizFiles = {};
+        const quizFilePromises = {};
+
+        function quizArray(n) {
+            switch (n) {
+                case 1: return quiz1Questions;
+                case 2: return quiz2Questions;
+                case 3: return quiz3Questions;
+                case 4: return quiz4Questions;
+                case 5: return typeof quiz5Questions !== 'undefined' ? quiz5Questions : null;
+                case 6: return typeof quiz6Questions !== 'undefined' ? quiz6Questions : null;
+                case 7: return typeof quiz7Questions !== 'undefined' ? quiz7Questions : null;
+                case 8: return typeof quiz8Questions !== 'undefined' ? quiz8Questions : null;
+                case 9: return typeof quiz9Questions !== 'undefined' ? quiz9Questions : null;
+            }
+            return null;
+        }
+
+        /* Quizzes 5-9 have their own files. Fetch only the quiz being opened instead of
+           loading all five on every visit. The service worker keeps them available offline. */
+        function loadQuizData(n) {
+            if (!QUIZ_FILES[n] || loadedQuizFiles[n]) return Promise.resolve(true);
+            if (quizFilePromises[n]) return quizFilePromises[n];
+            quizFilePromises[n] = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = QUIZ_FILES[n];
+                script.onload = () => { loadedQuizFiles[n] = true; resolve(true); };
+                script.onerror = () => {
+                    delete quizFilePromises[n];
+                    reject(new Error('quiz data failed to load'));
+                };
+                document.head.appendChild(script);
+            });
+            return quizFilePromises[n];
+        }
+
+        function quizDataError() {
+            alert('محتاج إنترنت لتحميل أسئلة الكويز ده أول مرة. جرّب تاني أول ما الاتصال يرجع.');
         }
 
         /* ---------------- small helpers ---------------- */
@@ -1341,11 +1375,17 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             banner.classList.remove('hidden');
         }
 
-        function resumeQuiz(quizNum) {
+        async function resumeQuiz(quizNum) {
             const st = readStore()[quizNum];
             if (!st) return;
+            try {
+                await loadQuizData(quizNum);
+            } catch (err) {
+                quizDataError();
+                return;
+            }
             selectedQuiz = quizNum;
-            questions = allQuizzes()[quizNum] || quiz1Questions;
+            questions = quizArray(quizNum) || quiz1Questions;
             userAnswers = st.answers.slice(0, questions.length);
             while (userAnswers.length < questions.length) userAnswers.push(null);
             score = typeof st.score === 'number' ? st.score : 0;
@@ -1393,10 +1433,16 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             document.getElementById('confirm-modal').classList.add('hidden');
         }
 
-        function startQuiz() {
+        async function startQuiz() {
             hideConfirmModal();
             clearProgress(selectedQuiz);
-            questions = allQuizzes()[selectedQuiz] || quiz1Questions;
+            try {
+                await loadQuizData(selectedQuiz);
+            } catch (err) {
+                quizDataError();
+                return;
+            }
+            questions = quizArray(selectedQuiz) || quiz1Questions;
             currentIdx = 0;
             score = 0;
             userAnswers = new Array(questions.length).fill(null);
@@ -1860,7 +1906,7 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
         </div>
     </footer>
 
-    <script src="script.js"></script>
+    <script src="script.js" defer></script>
 </body>
 
 </html>
