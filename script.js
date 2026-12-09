@@ -137,7 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const copyBtn = document.createElement("button");
         copyBtn.type = "button";
         copyBtn.className = "copy-code-btn";
-        copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
+        copyBtn.innerHTML = '<i class="fas fa-copy"></i> <span>نسخ</span>';
         copyBtn.setAttribute("title", "نسخ الكود");
         copyBtn.setAttribute("aria-label", "نسخ الكود البرمجي");
 
@@ -151,7 +151,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 copyBtn.innerHTML = '<i class="fas fa-check"></i> <span>تم النسخ!</span>';
                 copyBtn.classList.add("copied");
                 setTimeout(() => {
-                    copyBtn.innerHTML = '<i class="far fa-copy"></i> <span>نسخ</span>';
+                    copyBtn.innerHTML = '<i class="fas fa-copy"></i> <span>نسخ</span>';
                     copyBtn.classList.remove("copied");
                 }, 2000);
             } catch (err) {
