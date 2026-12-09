@@ -502,7 +502,19 @@
         .review-expl code { direction: ltr; unicode-bidi: embed; }
 
         @media (max-width: 480px) {
-            .quiz-toolbar .btn { flex: 1 1 auto; }
+            .quiz-toolbar {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+
+            .quiz-hint {
+                grid-column: 1 / -1;
+                order: -1;
+                margin: 0;
+            }
+
+            .quiz-toolbar .btn { width: 100%; }
             .review-item { padding: 12px; }
         }
 
@@ -1336,6 +1348,7 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             currentIdx = Math.min(Math.max(st.idx || 0, 0), questions.length - 1);
             resumedFromSave = true;
             hideConfirmModal();
+            document.getElementById('resume-banner').classList.add('hidden');
             document.getElementById('start-card').classList.add('hidden');
             document.getElementById('results-card').classList.add('hidden');
             document.getElementById('quiz-interface').classList.remove('hidden');
@@ -1385,6 +1398,7 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             secondsElapsed = 0;
             resumedFromSave = false;
 
+            document.getElementById('resume-banner').classList.add('hidden');
             document.getElementById('start-card').classList.add('hidden');
             document.getElementById('results-card').classList.add('hidden');
             document.getElementById('quiz-interface').classList.remove('hidden');
@@ -1504,7 +1518,7 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
             if (!grid) return;
             const answered = userAnswers.filter(a => a && a.isCorrect !== null && a.isCorrect !== undefined).length;
             const counter = document.getElementById('answered-count');
-            if (counter) counter.textContent = answered + ' / ' + questions.length + ' تمت الإجابة';
+            if (counter) counter.textContent = 'تمت الإجابة: ' + answered + ' من ' + questions.length;
             if (!navigatorOpen) { grid.classList.add('hidden'); return; }
             grid.classList.remove('hidden');
             grid.innerHTML = '';
@@ -1826,4 +1840,4 @@ const ESSAY_KEYWORDS = {"1:40":["الرئيسية","للبيانات","الثا�
     <script src="script.js"></script>
 </body>
 
-    </html>
+                </html>
