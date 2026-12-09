@@ -201,9 +201,26 @@
       display: block !important;
     }
 
+    .ide-mobile-note {
+      display: none;
+    }
+
     @media (max-width: 768px) {
       .ide-frame {
-        height: 600px;
+        height: 78vh;
+        min-height: 520px;
+      }
+
+      .ide-mobile-note {
+        display: block;
+        margin: 0 0 12px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.08);
+        border-right: 3px solid var(--must-accent-light);
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        line-height: 1.7;
       }
       .compiler-tabs {
         flex-direction: column;
@@ -455,6 +472,11 @@
             </a>
           </div>
         </div>
+
+        <p class="ide-mobile-note">
+          المحرر جوه الصفحة من onecompiler، وعلى الموبايل مساحته ضيقة لأن الشاشة صغيرة.
+          لو حسّيت إنه مش مريح، اضغط "فتح في نافذة مستقلة" فوق واكتب كودك في تبويب كامل.
+        </p>
 
         <!-- Embedded Full C++ Online Compiler -->
         <iframe 
